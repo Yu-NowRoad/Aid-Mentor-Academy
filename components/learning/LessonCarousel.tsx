@@ -32,7 +32,6 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
   const [pendingLevel, setPendingLevel] = useState<number | null>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const isMobile = useIsMobile();
-  const pointerStartYRef = useRef<number | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const levelUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -43,6 +42,7 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
   const transitionTiming = { duration: 0.68, ease: [0.22, 1, 0.36, 1] as const };
 
   const step = lesson.steps[currentIndex];
+  const canSwipe = isMobile && step.stepType === "slide" && !submitResult;
   const canGoPrev = currentIndex > 0;
   const canGoNext = currentIndex < lesson.steps.length - 1;
 
@@ -239,16 +239,16 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
   }
 
   return (
-    <div className="flex h-[calc(100vh-6.5rem)] min-h-0 flex-col gap-3 overflow-hidden">
-      <section className="flex flex-col gap-3 px-1 pt-2 md:flex-row md:items-center md:justify-between">
+    <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden md:gap-3">
+      <section className="flex flex-col gap-2 px-1 pt-1 md:flex-row md:items-center md:justify-between md:gap-3 md:pt-2">
         <div>
           <p className="text-sm font-medium text-primary">{lesson.chapterTitle}</p>
-          <h1 className="mt-1 text-lg font-semibold tracking-tight text-text md:text-[1.35rem]">
+          <h1 className="mobile-landscape-page-title mt-1 text-base font-semibold tracking-tight text-text md:text-[1.35rem]">
             {lesson.title}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-xs font-medium text-text-muted shadow-[var(--shadow-soft)] md:text-sm">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[11px] font-medium text-text-muted shadow-[var(--shadow-soft)] md:px-4 md:py-2 md:text-sm">
             Step {currentIndex + 1} / {lesson.steps.length}
           </div>
           <div className="hidden items-center gap-2 rounded-full bg-primary-soft px-4 py-2 text-sm text-primary md:flex">
@@ -286,37 +286,24 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
             className="relative h-full min-h-0 overflow-hidden"
           >
             <motion.div
-              drag={isMobile && step.stepType === "slide" && !submitResult ? "x" : false}
+              drag={canSwipe ? "x" : false}
               dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.06}
+              dragElastic={0.035}
               dragMomentum={false}
               dragDirectionLock
-              style={{ touchAction: isMobile ? "pan-y" : "auto", willChange: "transform" }}
+              style={{ touchAction: canSwipe ? "pan-y" : "auto", willChange: "transform" }}
               animate={{ x: -(viewportWidth * currentIndex) }}
               transition={{ x: transitionTiming }}
-              onPointerDown={(event) => {
-                pointerStartYRef.current = event.clientY;
-              }}
-              onPointerMove={(event) => {
-                if (!isMobile || step.stepType !== "slide" || pointerStartYRef.current === null) {
-                  return;
-                }
-
-                const deltaY = Math.abs(event.clientY - pointerStartYRef.current);
-                if (deltaY > 18) {
-                  event.currentTarget.releasePointerCapture?.(event.pointerId);
-                }
-              }}
               onDragEnd={(_, info) => {
                 if (submitResult) {
                   return;
                 }
 
-                const threshold = Math.max(viewportWidth * 0.16, 96);
+                const threshold = Math.max(viewportWidth * 0.2, 112);
                 const offset = info.offset.x;
                 const velocity = info.velocity.x;
-                const shouldGoNext = offset < -threshold || velocity < -540;
-                const shouldGoPrev = offset > threshold || velocity > 540;
+                const shouldGoNext = offset < -threshold || velocity < -720;
+                const shouldGoPrev = offset > threshold || velocity > 720;
 
                 if (shouldGoNext && canGoNext) {
                   goNext();
@@ -360,12 +347,12 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
 
       <div className="z-30 flex flex-col items-center gap-2">
         {isMobile ? (
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/92 px-4 py-2 text-xs font-medium text-text-muted shadow-[var(--shadow-soft)]">
+          <div className="mobile-landscape-hide inline-flex items-center gap-2 rounded-full bg-white/92 px-3 py-1.5 text-[11px] font-medium text-text-muted shadow-[var(--shadow-soft)]">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             説明スライドは左右にスワイプできます
           </div>
         ) : null}
-        <div className="w-full rounded-full bg-white/92 px-4 py-2 shadow-[var(--shadow-soft)]">
+        <div className="mobile-landscape-progress-shell w-full rounded-full bg-white/92 px-3 py-2 shadow-[var(--shadow-soft)] md:px-4">
           <div className="mx-auto flex max-w-5xl items-center gap-3">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
               <motion.div
@@ -374,7 +361,7 @@ export function LessonCarousel({ lesson }: LessonCarouselProps) {
                 transition={transitionTiming}
               />
             </div>
-            <span className="min-w-fit text-xs font-medium text-text-muted">
+            <span className="min-w-fit text-[11px] font-medium text-text-muted md:text-xs">
               {currentIndex + 1} / {lesson.steps.length}
             </span>
           </div>

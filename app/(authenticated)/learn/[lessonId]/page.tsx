@@ -33,7 +33,7 @@ export default async function LearnPage({
   }
 
   return (
-    <div className="mx-auto h-[calc(100vh-5rem)] w-full max-w-none overflow-hidden px-2 py-2 sm:px-4 lg:px-6 lg:py-3">
+    <div className="mx-auto h-[calc(100dvh-4.75rem)] w-full max-w-none overflow-hidden px-2 py-2 sm:px-4 lg:h-[calc(100dvh-5rem)] lg:px-6 lg:py-3">
       <LessonCarousel lesson={lesson} />
     </div>
   );
